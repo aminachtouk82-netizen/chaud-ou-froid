@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chaud ou Froid</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f0f1a;--surf:#1a1a2e;--card:#22223b;--bord:#333355;--acc:#f72585;--acc2:#7c6ff7;--grn:#06d6a0;--yel:#ffd60a;--txt:#f0f0f5;--mut:#8888aa;--dng:#ff4d6d;--rad:16px;--rads:10px}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+.hdr{padding:20px 20px 0;display:flex;align-items:center;gap:12px}
+.hdr-title{font-size:18px;font-weight:600}
+.back{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--bord);background:transparent;color:var(--txt);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.back-dng{border-color:var(--dng);color:var(--dng);background:rgba(255,77,109,.1)}
+.body{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.footer{padding:16px 20px 32px}
+.card{background:var(--card);border-radius:var(--rad);border:1.5px solid var(--bord);padding:16px}
+.lbl{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.btn{width:100%;padding:16px;border-radius:var(--rad);border:none;font-size:16px;font-weight:600;cursor:pointer;transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn-p{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.btn-s{background:var(--card);color:var(--txt);border:1.5px solid var(--bord)}
+.btn-g{background:var(--grn);color:#000}
+.btn-d{background:var(--dng);color:#fff}
+.chip{padding:8px 16px;border-radius:30px;border:1.5px solid var(--bord);background:transparent;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.chip.on{border-color:var(--acc);background:rgba(247,37,133,.12);color:var(--acc)}
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.tog{position:relative;width:46px;height:26px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:var(--bord);border-radius:13px;cursor:pointer;transition:.3s}
+.tog-sl:before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s}
+.tog input:checked+.tog-sl{background:var(--acc)}
+.tog input:checked+.tog-sl:before{transform:translateX(20px)}
+.pl-row{display:flex;align-items:center;gap:8px;background:var(--surf);border-radius:var(--rads);padding:10px 12px;border:1.5px solid var(--bord);margin-bottom:8px}
+.pl-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.pl-inp{flex:1;background:transparent;border:none;color:var(--txt);font-size:15px;outline:none;min-width:0}
+.pl-del{width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,77,109,.15);color:var(--dng);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.add-pl{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:var(--rads);border:1.5px dashed var(--bord);background:transparent;color:var(--mut);font-size:14px;cursor:pointer;width:100%;margin-top:4px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;padding:24px}
+.modal.open{display:flex}
+.modal-box{background:var(--card);border-radius:var(--rad);border:1.5px solid var(--bord);padding:24px;width:100%;max-width:320px;text-align:center}
+.fl{display:flex;gap:10px}
+.fl .btn{flex:1}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="s-home" class="screen active">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:32px 24px">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="width:96px;height:96px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:44px">🌡️</div>
+      <div style="font-size:34px;font-weight:800;letter-spacing:-1px">Chaud ou Froid</div>
+      <div style="font-size:14px;color:var(--mut);margin-top:6px">Le jeu de déduction en action</div>
+    </div>
+    <div style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-p" onclick="startNewGame()">▶ Nouvelle partie</button>
+      <button class="btn btn-s" onclick="goScreen('s-rules')">📖 Comment jouer ?</button>
+      <button class="btn btn-s" onclick="goScreen('s-prefs')">⭐ Liste des joueurs favoris</button>
+      <button class="btn btn-s" onclick="goScreen('s-history')">📋 Historique</button>
+
+    </div>
+    <div style="display:flex;gap:32px;margin-top:28px">
+      <div style="text-align:center"><div style="font-size:20px;font-weight:700;color:var(--acc)" id="st-parties">0</div><div style="font-size:11px;color:var(--mut);margin-top:2px">Parties</div></div>
+      <div style="text-align:center"><div style="font-size:20px;font-weight:700;color:var(--acc)" id="st-sits">22</div><div style="font-size:11px;color:var(--mut);margin-top:2px">Situations</div></div>
+      <div style="text-align:center"><div style="font-size:20px;font-weight:700;color:var(--acc)" id="st-wins">0</div><div style="font-size:11px;color:var(--mut);margin-top:2px">Victoires</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="s-setup" class="screen">
+  <div class="hdr">
+    <button class="back back-dng" onclick="openModal('modal-quit')">✕</button>
+    <div class="hdr-title">Nouvelle partie</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="lbl">Difficulté</div>
+      <div style="display:flex;gap:8px">
+        <button class="chip on" data-diff="tous" onclick="selDiff(this)" style="flex:1;text-align:center;padding:14px 6px">
+          <div style="font-size:20px;margin-bottom:4px">🎲</div>
+          <div style="font-size:13px;font-weight:600">Tous</div>
+          <div style="font-size:11px;opacity:.6;margin-top:4px">Aléatoire</div>
+        </button>
+        <button class="chip" data-diff="facile" onclick="selDiff(this)" style="flex:1;text-align:center;padding:14px 6px">
+          <div style="font-size:20px;margin-bottom:4px">😊</div>
+          <div style="font-size:13px;font-weight:600">Facile</div>
+          <div style="font-size:11px;opacity:.6;margin-top:4px">2 min</div>
+        </button>
+        <button class="chip" data-diff="difficile" onclick="selDiff(this)" style="flex:1;text-align:center;padding:14px 6px">
+          <div style="font-size:20px;margin-bottom:4px">🔥</div>
+          <div style="font-size:13px;font-weight:600">Difficile</div>
+          <div style="font-size:11px;opacity:.6;margin-top:4px">4 min</div>
+        </button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Options</div>
+      <div class="tog-row">
+        <div>
+          <div style="font-size:15px">Avec objets du quotidien</div>
+          <div style="font-size:12px;color:var(--mut)">Verre, serviette, coussin…</div>
+        </div>
+        <label class="tog"><input type="checkbox" id="opt-objets" checked><span class="tog-sl"></span></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Joueurs <span id="pl-count" style="background:var(--acc);color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:2px 8px;margin-left:4px">4</span></div>
+      <div id="card-habituels" style="display:none;margin-bottom:12px;padding:12px;background:rgba(247,37,133,.04);border-radius:var(--rads);border:1.5px solid var(--acc)">
+        <div style="font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">⭐ Cliquez pour ajouter</div>
+        <div id="habituels-chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
+      <div id="pl-list"></div>
+      <button class="add-pl" onclick="addPlayer()">+ Ajouter un joueur</button>
+      <div style="font-size:12px;color:var(--mut);margin-top:6px">Minimum 4 joueurs requis</div>
+    </div>
+  </div>
+  <div class="footer">
+    <button class="btn btn-p" onclick="launchGame()">🚀 Lancer la partie !</button>
+  </div>
+</div>
+
+<!-- PRÉPARATION -->
+<div id="s-prep" class="screen" style="justify-content:center;align-items:center">
+  <button class="back back-dng" onclick="openModal('modal-quit')" style="position:fixed;top:20px;right:20px">✕</button>
+  <div style="text-align:center;padding:32px 24px;max-width:340px;width:100%">
+    <div style="font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">C'est au tour de</div>
+    <div style="font-size:52px;font-weight:800;color:var(--acc);margin-bottom:32px;line-height:1" id="prep-player">—</div>
+    <div style="font-size:16px;color:var(--txt);line-height:1.8;margin-bottom:40px" id="prep-msg">—</div>
+    <button class="btn btn-p" id="prep-btn" onclick="goSitScreen()" style="font-size:16px;padding:20px">👍 C'est bon — Voir la situation</button>
+  </div>
+</div>
+
+<!-- SITUATION -->
+<div id="s-sit" class="screen">
+  <div class="hdr">
+    <div>
+      <div class="hdr-title" id="sit-team">Équipe</div>
+      <div style="font-size:12px;color:var(--mut)" id="sit-manche">Manche 1</div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <div style="text-align:right">
+        <div style="font-size:12px;color:var(--mut)">Score</div>
+        <div style="font-size:16px;font-weight:700;color:var(--acc)" id="sit-score">0 pts</div>
+      </div>
+      <button class="back back-dng" onclick="openModal('modal-quit')">✕</button>
+    </div>
+  </div>
+  <div class="body" style="justify-content:center;align-items:center;gap:16px">
+    <div class="card" style="width:100%;text-align:center;border-color:var(--acc);background:rgba(247,37,133,.06);padding:28px 20px">
+      <div style="font-size:12px;color:var(--acc);font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px" id="sit-player-label">—</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.4" id="sit-txt">Chargement…</div>
+    </div>
+    <button class="btn btn-p" onclick="goAntiCheat()">✅ Je choisis cette situation</button>
+    <button class="btn btn-s" onclick="drawSit()">🔀 Je change de situation</button>
+  </div>
+</div>
+
+<!-- ANTI-TRICHE -->
+<div id="s-ac" class="screen" style="justify-content:center;align-items:center;background:#0a0a12">
+  <button class="back back-dng" onclick="openModal('modal-quit')" style="position:fixed;top:20px;right:20px">✕</button>
+  <div style="text-align:center;padding:32px 24px;max-width:340px;width:100%">
+    <div style="font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">Passez le téléphone à</div>
+    <div style="font-size:52px;font-weight:800;color:var(--acc);margin-bottom:48px;line-height:1" id="ac-name">—</div>
+    <div style="font-size:80px;font-weight:800;color:var(--txt);min-height:96px;display:flex;align-items:center;justify-content:center;margin-bottom:48px" id="ac-cd"></div>
+    <button class="btn btn-p" id="btn-ready" onclick="startCountdown()" style="font-size:18px;padding:20px">C'est parti !</button>
+  </div>
+</div>
+
+<!-- JEU -->
+<div id="s-game" class="screen">
+  <div style="padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-size:13px;color:var(--mut)" id="g-team">—</div>
+      <div style="font-size:16px;font-weight:700" id="g-player">—</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="text-align:right">
+        <div style="font-size:12px;color:var(--mut)">Score</div>
+        <div style="font-size:16px;font-weight:700;color:var(--acc)" id="g-score">0 pts</div>
+      </div>
+      <button class="back back-dng" onclick="openModal('modal-quit')">✕</button>
+    </div>
+  </div>
+  <div style="padding:16px 20px 0;text-align:center">
+    <div style="position:relative;width:160px;height:160px;margin:0 auto">
+      <svg width="160" height="160" style="transform:rotate(-90deg)">
+        <circle cx="80" cy="80" r="70" fill="none" stroke="var(--bord)" stroke-width="8"/>
+        <circle id="t-ring" cx="80" cy="80" r="70" fill="none" stroke="var(--acc)" stroke-width="8" stroke-dasharray="440" stroke-dashoffset="0" stroke-linecap="round" style="transition:stroke-dashoffset 1s linear,stroke .5s"/>
+      </svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+        <div style="font-size:44px;font-weight:800;line-height:1" id="t-disp">—</div>
+        <div style="font-size:11px;color:var(--mut)" id="t-unit">secondes</div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin:10px 0 6px">
+    <span style="font-size:13px;padding:4px 16px;border-radius:20px;background:var(--surf);color:var(--mut)">🏃 Agissez et mimez !</span>
+  </div>
+  <div style="padding:0 20px;display:flex;flex-direction:column;gap:10px">
+    <div class="fl">
+      <button class="btn btn-g" onclick="endRound('win')" style="font-size:18px;padding:18px">✅ Trouvé !</button>
+      <button class="btn btn-d" onclick="endRound('lose')" style="font-size:18px;padding:18px">❌ Raté</button>
+    </div>
+    <button class="btn btn-s" id="btn-ind" onclick="useIndice()" style="font-size:14px;padding:14px">💡 Demander un indice</button>
+    <div id="ind-box" style="display:none;background:var(--card);border-radius:var(--rads);padding:12px;border:1.5px solid var(--yel)">
+      <div style="font-size:12px;color:var(--yel);font-weight:600;margin-bottom:4px">💡 Indice — −5 pts si trouvé</div>
+      <div style="font-size:14px" id="ind-txt"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RÉSULTAT -->
+<div id="s-res" class="screen" style="justify-content:center;align-items:center">
+  <div style="text-align:center;padding:28px 20px;max-width:360px;width:100%;overflow-y:auto">
+    <div style="font-size:72px;margin-bottom:12px" id="res-ico">🎉</div>
+    <div style="font-size:28px;font-weight:800;margin-bottom:6px" id="res-title">—</div>
+    <div style="font-size:15px;color:var(--mut);margin-bottom:16px" id="res-sub">—</div>
+    <div class="card" style="margin-bottom:12px">
+      <div style="font-size:11px;color:var(--mut);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">Classement</div>
+      <div id="res-rank"></div>
+    </div>
+    <button class="btn btn-p" id="res-next" style="margin-bottom:10px">Au suivant !</button>
+    <button class="btn btn-s" onclick="openModal('modal-quit')" style="border-color:rgba(255,77,109,.4);color:var(--dng)">✕ Annuler la partie</button>
+  </div>
+</div>
+
+<!-- JOUEURS FAVORIS -->
+<div id="s-prefs" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="goScreen('s-home')">←</button>
+    <div class="hdr-title">⭐ Joueurs favoris</div>
+  </div>
+  <div class="body" style="gap:14px">
+    <div class="card">
+      <div style="font-size:13px;color:var(--mut);margin-bottom:12px">Ajoutez vos joueurs réguliers pour les retrouver à chaque partie.</div>
+      <div id="pref-habituels-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="pref-hab-input" placeholder="Prénom du joueur" style="flex:1;padding:10px 12px;font-size:14px;background:var(--surf);border:1.5px solid var(--bord);border-radius:var(--rads);color:var(--txt);outline:none" onkeydown="if(event.key==='Enter')ajouterHabituel()">
+        <button class="btn btn-p" onclick="ajouterHabituel()" style="width:auto;padding:10px 16px;font-size:14px">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORIQUE -->
+<div id="s-history" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="goScreen('s-home')">←</button>
+    <div>
+      <div class="hdr-title">Historique</div>
+      <div style="font-size:12px;color:var(--mut)" id="hist-sub">0 partie(s)</div>
+    </div>
+    <button onclick="openModal('modal-clrhist')" style="margin-left:auto;padding:6px 12px;border-radius:var(--rads);border:1px solid rgba(255,77,109,.4);background:rgba(255,77,109,.08);color:var(--dng);font-size:12px;cursor:pointer">🗑 Effacer</button>
+  </div>
+  <div class="body" style="gap:12px">
+    <div id="hist-empty" style="text-align:center;padding:48px 24px;color:var(--mut)">
+      <div style="font-size:48px;margin-bottom:16px">📋</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px;color:var(--txt)">Aucune partie jouée</div>
+    </div>
+    <div id="hist-list" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+
+<!-- COMMENT JOUER -->
+<div id="s-rules" class="screen">
+  <div class="hdr">
+    <button class="back" onclick="goScreen('s-home')">←</button>
+    <div class="hdr-title">Comment jouer ?</div>
+  </div>
+  <div class="body" style="gap:14px">
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px">🌡️ Le principe</div>
+      <div style="font-size:14px;color:var(--mut);line-height:1.8"><strong style="color:var(--txt)">Chaud ou Froid</strong> est un jeu de mime en équipe. Un joueur fait deviner une situation secrète <strong style="color:var(--txt)">sans parler</strong>. Les autres guident avec <strong style="color:var(--dng)">« Chaud ! »</strong> ou <strong style="color:#4cc9f0">« Froid ! »</strong>.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px">👥 Les joueurs</div>
+      <div style="font-size:14px;color:var(--mut);line-height:2">• Minimum <strong style="color:var(--txt)">4 joueurs</strong>, répartis en <strong style="color:var(--txt)">2 à 5 équipes</strong><br>• Chaque joueur joue une fois par partie<br>• Les équipes alternent à chaque manche</div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px">🎮 Le déroulement</div>
+      <div style="font-size:14px;color:var(--mut);line-height:2">1. Le groupe voit la situation secrète<br>2. Le téléphone est passé au joueur<br>3. Le chrono démarre — il agit, mime !<br>4. Son équipe dit <strong style="color:var(--dng)">Chaud</strong> ou <strong style="color:#4cc9f0">Froid</strong><br>5. Trouvé avant la fin = victoire !</div>
+    </div>
+    <div class="card">
+      <div style="font-size:15px;font-weight:700;margin-bottom:12px">🏆 Les points</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(6,214,160,.1);border-radius:var(--rads);border:1px solid rgba(6,214,160,.3)"><span style="font-size:14px">✅ Trouvé sans indice</span><span style="font-size:16px;font-weight:800;color:var(--grn)">+10 pts</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,214,10,.1);border-radius:var(--rads);border:1px solid rgba(255,214,10,.3)"><span style="font-size:14px">💡 Trouvé avec indice</span><span style="font-size:16px;font-weight:800;color:var(--yel)">+5 pts</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surf);border-radius:var(--rads);border:1px solid var(--bord)"><span style="font-size:14px">⏰ Raté ou temps écoulé</span><span style="font-size:16px;font-weight:800;color:var(--mut)">0 pt</span></div>
+      </div>
+    </div>
+    <div class="card" style="border-color:var(--acc);background:rgba(247,37,133,.04)">
+      <div style="font-size:15px;font-weight:700;margin-bottom:10px">⚡ Départage par le temps</div>
+      <div style="font-size:14px;color:var(--mut);line-height:1.8">En cas d'<strong style="color:var(--txt)">égalité</strong>, l'équipe qui a trouvé ses situations <strong style="color:var(--acc)">le plus rapidement</strong> remporte la victoire !</div>
+    </div>
+    <button class="btn btn-p" onclick="startNewGame()">▶ Jouer maintenant</button>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div id="modal-quit" class="modal">
+  <div class="modal-box">
+    <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px">Annuler la partie ?</div>
+    <div style="font-size:14px;color:var(--mut);margin-bottom:24px">Les scores seront perdus.</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-d" onclick="cancelGame()">Oui, annuler</button>
+      <button class="btn btn-s" onclick="closeModal('modal-quit')">Non, continuer</button>
+    </div>
+  </div>
+</div>
+<div id="modal-clrhist" class="modal">
+  <div class="modal-box">
+    <div style="font-size:36px;margin-bottom:12px">🗑</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px">Effacer l'historique ?</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-d" onclick="clearHistory()">Oui</button>
+      <button class="btn btn-s" onclick="closeModal('modal-clrhist')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SITUATIONS = [
+  {id:'1',  texte:'Se mettre à genoux et embrasser la main du coéquipier',                        difficulte:'difficile', indice:'Cage en or',                    objet:false},
+  {id:'2',  texte:'Poser une serviette sur sa tête et twerker',                                   difficulte:'difficile', indice:'Festif',                        objet:true},
+  {id:'3',  texte:'Danser comme un robot',                                                        difficulte:'facile',    indice:'Pas humain',                    objet:false},
+  {id:'4',  texte:'Faire le moonwalk très maladroitement',                                        difficulte:'facile',    indice:'Billie Jean',                   objet:false},
+  {id:'5',  texte:'Marcher comme un pingouin',                                                    difficulte:'facile',    indice:'Antarctique',                   objet:false},
+  {id:'6',  texte:'Faire des mouvements de natation sur le sol',                                  difficulte:'facile',    indice:'L\'été',                        objet:false},
+  {id:'7',  texte:'Se battre contre un ennemi invisible',                                         difficulte:'facile',    indice:'Psychopathe',                   objet:false},
+  {id:'8',  texte:'Danser comme une personne âgée',                                               difficulte:'facile',    indice:'Senior',                        objet:false},
+  {id:'9',  texte:'Mettre un coussin sur la tête et faire une danse de ballet',                   difficulte:'difficile', indice:'Lac des cygnes',                objet:true},
+  {id:'10', texte:'Utiliser une serviette de bain comme partenaire de danse classique',           difficulte:'difficile', indice:'Festif',                        objet:true},
+  {id:'11', texte:'Marcher comme si tu portais des talons aiguilles',                             difficulte:'facile',    indice:'Quelques centimètres en plus',  objet:false},
+  {id:'12', texte:'Mettre une serviette sur la tête et faire semblant de tirer avec un pistolet', difficulte:'difficile', indice:'Dangereux',                    objet:true},
+  {id:'13', texte:'Faire des gestes de chef d\'orchestre avec un oreiller tenu dans la bouche',   difficulte:'difficile', indice:'Belle musique',                objet:true},
+  {id:'14', texte:'Utiliser un stylo comme un bâton magique et lancer un sort au coéquipier',    difficulte:'difficile', indice:'Harry Potter',                  objet:true},
+  {id:'15', texte:'Mettre un oreiller sur la tête et marcher comme un mannequin féminin',        difficulte:'facile',    indice:'La mode',                       objet:true},
+  {id:'16', texte:'Marcher comme un zombie',                                                      difficulte:'facile',    indice:'Horreur',                       objet:false},
+  {id:'17', texte:'Faire des mouvements de kung-fu',                                              difficulte:'facile',    indice:'Panda',                         objet:false},
+  {id:'18', texte:'Utiliser la main de quelqu\'un du groupe comme guitare',                       difficulte:'difficile', indice:'Bamboléo',                      objet:true},
+  {id:'19', texte:'Mettre une chaussette sur sa main et faire une marionnette',                   difficulte:'difficile', indice:'Ami imaginaire',                objet:true},
+  {id:'20', texte:'Faire semblant que l\'oreiller est un bébé et lui donner un biberon',         difficulte:'difficile', indice:'Mignon',                        objet:true},
+  {id:'21', texte:'Utiliser la télécommande comme un microphone et faire semblant de chanter',   difficulte:'facile',    indice:'Star',                          objet:true},
+  {id:'22', texte:'Se rapprocher du coéquipier et se boucher le nez comme s\'il sentait mauvais',difficulte:'difficile', indice:'Doit se doucher',               objet:false},
+];
+
+const COLORS=['#f72585','#7c6ff7','#06d6a0','#ffd60a','#ff6b35','#4cc9f0'];
+const TNAMES=['Équipe Rouge','Équipe Bleue','Équipe Verte','Équipe Or','Équipe Violet'];
+const DLABELS={facile:'😊 Facile',moyen:'😤 Moyen',difficile:'🔥 Difficile'};
+const DUR_BY_DIFF={facile:120,difficile:240};
+const PTS_NORMAL=10, PTS_INDICE=5;
+const HABITUELS=[];
+const STORE_KEY='chaudoufroid_v5';
+const PLAY_STORE='https://play.google.com/store/apps/details?id=com.chaudoufroid';
+const PH_NAMES=['Léa','Hugo','Camille','Théo','Manon','Lucas','Chloé','Noah','Inès','Mathis'];
+
+const G={
+  players:[],teams:[],teamCount:2,
+  difficulty:'facile',duration:120,avecObjets:true,
+  scores:{},curTeamIndex:0,curPlayerByTeam:[],
+  mancheIndex:0,used:new Set(),sit:null,
+  timerIv:null,cdIv:null,
+  timeLeft:0,totalTime:0,indUsed:false,
+  stats:{parties:0,wins:0},
+  history:[],currentRoundHistory:[],
+};
+
+function $(id){return document.getElementById(id);}
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  $(id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='s-history') renderHistory();
+  if(id==='s-prefs')   renderHabituelsPref();
+}
+function openModal(id){$(id).classList.add('open');}
+function closeModal(id){$(id).classList.remove('open');}
+function stopTimers(){clearInterval(G.timerIv);G.timerIv=null;clearInterval(G.cdIv);G.cdIv=null;}
+function cancelGame(){stopTimers();closeModal('modal-quit');goScreen('s-home');}
+function clearHistory(){G.history=[];saveData();closeModal('modal-clrhist');renderHistory();}
+
+function toast(msg,color){
+  var el=document.createElement('div');
+  el.style.cssText='position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:'+(color||'var(--grn)')+';color:#000;padding:12px 24px;border-radius:30px;font-size:14px;font-weight:600;z-index:999;white-space:nowrap;max-width:90vw;text-align:center';
+  el.textContent=msg;document.body.appendChild(el);
+  setTimeout(function(){el.remove();},3000);
+}
+
+function partagerApp(){
+  var data={title:'Chaud ou Froid 🌡️',text:'Viens jouer à Chaud ou Froid, le jeu de mime en équipe !',url:PLAY_STORE};
+  if(navigator.share){navigator.share(data).catch(function(){});}
+  else{navigator.clipboard.writeText(PLAY_STORE).then(function(){toast('🔗 Lien copié !');}).catch(function(){toast('Lien : '+PLAY_STORE,'var(--acc2)');});}
+}
+
+// SONS
+var audioCtx=null;
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function playTone(freq,dur,type,vol,delay){type=type||'sine';vol=vol||0.3;delay=delay||0;try{var ac=getAudio(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type=type;o.frequency.value=freq;var t=ac.currentTime+delay;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur+.05);}catch(e){}}
+function playBeep(n){playTone(n===1?880:660,n===1?.25:.15,'square',n===1?.5:.3);}
+function playStart(){playTone(523,.12,'square',.3,0);playTone(659,.12,'square',.3,.13);playTone(784,.25,'square',.4,.26);}
+function playTick(t){if(t<=5)playTone(1046,.08,'square',.4);else if(t<=10)playTone(880,.06,'square',.2);}
+function playTimeout(){playTone(220,.4,'sawtooth',.4,0);playTone(165,.6,'sawtooth',.3,.35);}
+function playLose(){playTone(440,.15,'square',.3,0);playTone(330,.3,'square',.3,.15);}
+function playWin(){playTone(523,.15,'sine',.4,0);playTone(659,.15,'sine',.4,.16);playTone(784,.15,'sine',.4,.32);playTone(1046,.35,'sine',.5,.48);}
+function playFanfare(){playTone(523,.15,'square',.35,0);playTone(659,.15,'square',.35,.18);playTone(784,.15,'square',.35,.36);playTone(1046,.5,'square',.5,.54);playTone(1318,.7,'sine',.4,.8);}
+
+// PERSISTANCE
+function saveData(){
+  try{
+    var data={habituels:HABITUELS.slice(),history:G.history,stats:G.stats};
+    // localStorage non disponible dans cet environnement, on ignore silencieusement
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch(e){}
+  }catch(e){}
+}
+function loadData(){
+  try{
+    var raw=localStorage.getItem(STORE_KEY);
+    if(!raw)return;
+    var d=JSON.parse(raw);
+    if(Array.isArray(d.habituels))d.habituels.forEach(function(n){if(!HABITUELS.includes(n))HABITUELS.push(n);});
+    if(Array.isArray(d.history))G.history=d.history;
+    if(d.stats)G.stats=d.stats;
+    $('st-parties').textContent=G.stats.parties||0;
+    $('st-wins').textContent=G.stats.wins||0;
+  }catch(e){}
+}
+
+// JOUEURS FAVORIS
+function ajouterHabituel(){
+  var inp=$('pref-hab-input'),nom=(inp.value||'').trim();
+  if(!nom){toast('Entrez un prénom','var(--dng)');return;}
+  if(HABITUELS.map(function(n){return n.toLowerCase();}).indexOf(nom.toLowerCase())>=0){toast('Déjà dans la liste','var(--dng)');return;}
+  HABITUELS.push(nom);inp.value='';
+  renderHabituelsPref();saveData();toast('✅ '+nom+' ajouté !');
+}
+
+function renderHabituelsPref(){
+  var list=$('pref-habituels-list');if(!list)return;list.innerHTML='';
+  if(!HABITUELS.length){list.innerHTML='<div style="font-size:13px;color:var(--mut);text-align:center;padding:8px">Aucun joueur favori</div>';return;}
+  HABITUELS.forEach(function(nom,i){
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:10px;background:var(--surf);border-radius:var(--rads);padding:10px 12px;border:1.5px solid var(--bord)';
+    var av=document.createElement('div');
+    av.style.cssText='width:32px;height:32px;border-radius:50%;background:var(--acc)22;color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0';
+    av.textContent=nom[0].toUpperCase();
+    var nm=document.createElement('span');nm.style.cssText='flex:1;font-size:15px';nm.textContent=nom;
+    var del=document.createElement('button');del.className='pl-del';del.textContent='×';
+    del.onclick=(function(idx){return function(){HABITUELS.splice(idx,1);renderHabituelsPref();saveData();};})(i);
+    row.append(av,nm,del);list.appendChild(row);
+  });
+}
+
+function renderHabituelsSection(){
+  var wrap=$('habituels-chips'),card=$('card-habituels');
+  if(!wrap||!card)return;
+  if(!HABITUELS.length){card.style.display='none';return;}
+  card.style.display='block';wrap.innerHTML='';
+  HABITUELS.forEach(function(nom){
+    var deja=G.players.some(function(p){return p.name.toLowerCase()===nom.toLowerCase();});
+    var btn=document.createElement('button');
+    btn.textContent=nom;btn.className='chip'+(deja?' on':'');
+    btn.style.opacity=deja?'.5':'1';
+    if(deja)btn.style.textDecoration='line-through';
+    btn.disabled=deja;
+    if(!deja)btn.onclick=function(){
+      var prev=G.teamCount;
+      var idx=G.players.findIndex(function(p){return !p.name.trim();});
+      if(idx>=0)G.players[idx].name=nom;
+      else if(G.players.length<10)G.players.push({name:nom,team:0});
+      else{toast('Maximum 10 joueurs','var(--dng)');return;}
+      assignTeamsByPairs();
+      if(G.teamCount!==prev)toast('🎉 '+G.teamCount+' équipes débloquées !');
+      renderPlayers();renderHabituelsSection();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+// SETUP
+function calcTeamCount(n){return Math.min(Math.floor(n/2),5);}
+function assignTeamsByPairs(){
+  var nb=calcTeamCount(G.players.length);
+  if(nb!==G.teamCount){
+    G.teamCount=nb;
+    G.teams=Array.from({length:nb},function(_,i){return {name:TNAMES[i],color:COLORS[i]};});
+    G.players.forEach(function(p,i){p.team=Math.min(Math.floor(i/2),nb-1);});
+  }
+}
+
+function startNewGame(){
+  G.teamCount=2;G.teams=Array.from({length:2},function(_,i){return {name:TNAMES[i],color:COLORS[i]};});
+  G.players=[{name:'',team:0},{name:'',team:0},{name:'',team:1},{name:'',team:1}];
+  G.difficulty='tous';G.duration=DUR_BY_DIFF.facile;G.avecObjets=true;
+  syncUI();goScreen('s-setup');renderPlayers();renderHabituelsSection();
+}
+
+function rejouer(){
+  G.scores={};G.mancheIndex=0;G.curTeamIndex=0;G.used=new Set();G.currentRoundHistory=[];
+  syncUI();goScreen('s-setup');renderPlayers();renderHabituelsSection();
+}
+
+function syncUI(){
+  var tog=$('opt-objets');if(tog)tog.checked=G.avecObjets;
+  document.querySelectorAll('[data-diff]').forEach(function(c){c.classList.toggle('on',c.getAttribute('data-diff')===G.difficulty);});
+}
+
+function selDiff(el){
+  G.difficulty=el.getAttribute('data-diff');
+  G.duration=G.difficulty==='tous'?DUR_BY_DIFF.facile:DUR_BY_DIFF[G.difficulty];
+  document.querySelectorAll('[data-diff]').forEach(function(c){c.classList.remove('on');});el.classList.add('on');
+}
+
+function getSituationPool(){
+  var diff=G.difficulty==='tous'?['facile','difficile'][Math.floor(Math.random()*2)]:G.difficulty;
+  var pool=SITUATIONS.filter(function(s){return !G.used.has(s.id)&&s.difficulte===diff;});
+  if(!G.avecObjets)pool=pool.filter(function(s){return !s.objet;});
+  if(!pool.length){
+    pool=SITUATIONS.filter(function(s){return s.difficulte===diff;});
+    if(!G.avecObjets)pool=pool.filter(function(s){return !s.objet;});
+  }
+  if(!pool.length)pool=SITUATIONS.slice();
+  return {pool:pool,diff:diff};
+}
+
+function addPlayer(){
+  if(G.players.length>=10){toast('Maximum 10 joueurs','var(--dng)');return;}
+  var prev=G.teamCount;G.players.push({name:'',team:0});assignTeamsByPairs();
+  if(G.teamCount!==prev)toast('🎉 '+G.teamCount+' équipes débloquées !');
+  renderPlayers();renderHabituelsSection();
+}
+
+function renderPlayers(){
+  var ul=$('pl-list');if(!ul)return;ul.innerHTML='';
+  G.players.forEach(function(p,i){
+    var t=G.teams[p.team]||G.teams[0],col=t.color;
+    var row=document.createElement('div');row.className='pl-row';
+    var av=document.createElement('div');av.className='pl-av';
+    av.style.cssText='background:'+col+'22;color:'+col;
+    av.textContent=(p.name.trim()[0]||'?').toUpperCase();
+    var inp=document.createElement('input');inp.className='pl-inp';
+    inp.value=p.name;inp.placeholder=PH_NAMES[i%PH_NAMES.length];inp.maxLength=20;
+    inp.oninput=(function(idx,avatar){return function(e){G.players[idx].name=e.target.value;avatar.textContent=(e.target.value.trim()[0]||'?').toUpperCase();renderHabituelsSection();};})(i,av);
+    var badge=document.createElement('button');
+    badge.style.cssText='display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:20px;border:2px solid '+col+';background:'+col+'22;color:'+col+';font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;white-space:nowrap';
+    badge.innerHTML='<span style="opacity:.7">←</span><span>'+t.name+'</span><span style="opacity:.7">→</span>';
+    badge.onclick=(function(idx){return function(){G.players[idx].team=(G.players[idx].team+1)%G.teamCount;renderPlayers();renderHabituelsSection();};})(i);
+    row.append(av,inp,badge);
+    if(i>=4){
+      var del=document.createElement('button');del.className='pl-del';del.textContent='×';
+      del.onclick=(function(idx){return function(){var prev=G.teamCount;G.players.splice(idx,1);assignTeamsByPairs();if(G.teamCount!==prev)toast('Retour à '+G.teamCount+' équipes');renderPlayers();renderHabituelsSection();};})(i);
+      row.appendChild(del);
+    }
+    ul.appendChild(row);
+  });
+  $('pl-count').textContent=G.players.length;
+}
+
+function launchGame(){
+  var noms=G.players.filter(function(p){return p.name.trim();});
+  if(noms.length<4){toast('Remplissez au moins 4 prénoms !','var(--dng)');return;}
+  G.avecObjets=$('opt-objets').checked;G.duration=DUR_BY_DIFF[G.difficulty];
+  G.teams.forEach(function(_,i){G.scores[i]=0;});
+  G.players.forEach(function(p){p.score=0;});
+  G.mancheIndex=0;G.curTeamIndex=0;
+  G.curPlayerByTeam=G.teams.map(function(_,ti){return {membres:G.players.filter(function(p){return p.team===ti;}),idx:0};});
+  G.used=new Set();G.currentRoundHistory=[];
+  goPrep();
+}
+
+// JEU
+function currentPlayer(){var slot=G.curPlayerByTeam[G.curTeamIndex];return slot.membres[slot.idx%slot.membres.length];}
+
+function goPrep(){
+  var nom=currentPlayer().name||'le joueur';
+  $('prep-player').textContent=nom;
+  $('prep-msg').textContent=nom+', éloigne-toi ! Un coéquipier appuie sur le bouton quand tu es loin.';
+  goScreen('s-prep');
+}
+
+function drawSit(){
+  var res=getSituationPool(),pool=res.pool,diff=res.diff;
+  if(!pool.length){$('sit-txt').textContent='Aucune situation disponible.';return;}
+  G.sit=rand(pool);G.used.add(G.sit.id);
+  G.duration=DUR_BY_DIFF[diff];
+  $('sit-txt').textContent=G.sit.texte;
+}
+
+function goSitScreen(){
+  var t=G.teams[G.curTeamIndex];
+  $('sit-team').textContent=t?t.name:'Équipe';
+  $('sit-manche').textContent='Manche '+(Math.floor(G.mancheIndex/G.teams.length)+1);
+  $('sit-score').textContent=(G.scores[G.curTeamIndex]||0)+' pts';
+  $('sit-player-label').textContent='Faire deviner à '+currentPlayer().name;
+  drawSit();goScreen('s-sit');
+}
+
+function goAntiCheat(){
+  if(!G.sit){toast('Aucune situation !','var(--dng)');return;}
+  $('ac-name').textContent=currentPlayer().name||'le joueur';
+  $('ac-cd').textContent='';
+  var btn=$('btn-ready');if(btn)btn.disabled=false;
+  goScreen('s-ac');
+}
+
+function startCountdown(){
+  stopTimers();var btn=$('btn-ready');if(btn)btn.disabled=true;
+  var c=3;$('ac-cd').textContent=c;playBeep(c);
+  G.cdIv=setInterval(function(){
+    c--;
+    if(c<=0){stopTimers();$('ac-cd').textContent='🚀';playStart();setTimeout(startRound,400);}
+    else{$('ac-cd').textContent=c;playBeep(c);}
+  },1000);
+}
+
+function startRound(){
+  stopTimers();var t=G.teams[G.curTeamIndex];
+  G.totalTime=G.duration;G.timeLeft=G.duration;G.indUsed=false;
+  $('g-team').textContent=t?t.name:'Équipe';
+  $('g-player').textContent=currentPlayer().name||'Joueur';
+  $('g-score').textContent=(G.scores[G.curTeamIndex]||0)+' pts';
+  $('ind-box').style.display='none';
+  $('btn-ind').textContent='💡 Demander un indice';$('btn-ind').disabled=false;
+  updateTimer();goScreen('s-game');
+  G.timerIv=setInterval(tick,1000);
+}
+
+function updateTimer(){
+  var ring=$('t-ring');
+  if(G.timeLeft>=60){var m=Math.floor(G.timeLeft/60),s=G.timeLeft%60;$('t-disp').textContent=m+(s>0?':'+String(s).padStart(2,'0'):'');$('t-unit').textContent='minutes';}
+  else{$('t-disp').textContent=G.timeLeft;$('t-unit').textContent='secondes';}
+  var pct=G.timeLeft/G.totalTime;
+  if(ring){ring.style.strokeDashoffset=440*(1-pct);ring.style.stroke=pct<.25?'var(--dng)':pct<.5?'var(--yel)':'var(--acc)';}
+}
+
+function tick(){G.timeLeft--;updateTimer();playTick(G.timeLeft);if(G.timeLeft<=0){stopTimers();playTimeout();endRound('timeout');}}
+
+function useIndice(){
+  if(G.indUsed){toast('Indice déjà utilisé !','var(--dng)');return;}
+  $('ind-txt').textContent=G.sit&&G.sit.indice?G.sit.indice:'Observez attentivement…';
+  $('ind-box').style.display='block';G.indUsed=true;
+  $('btn-ind').textContent='💡 Indice utilisé — −5 pts si trouvé';$('btn-ind').disabled=true;
+}
+
+function calcPts(reason){if(reason==='win'&&!G.indUsed)return PTS_NORMAL;if(reason==='win'&&G.indUsed)return PTS_INDICE;return 0;}
+
+function endRound(reason){
+  stopTimers();
+  var pts=calcPts(reason),won=reason==='win',p=currentPlayer(),ti=G.curTeamIndex;
+  if(pts>0){G.scores[ti]=(G.scores[ti]||0)+pts;p.score=(p.score||0)+pts;}
+  if(won){G.stats.wins++;$('st-wins').textContent=G.stats.wins;playWin();}else playLose();
+  G.currentRoundHistory.push({situation:G.sit?G.sit.texte:'—',player:p.name||'Joueur',team:G.teams[ti]?G.teams[ti].name:'Équipe',won:won,pts:pts,timeLeft:G.timeLeft,reason:reason});
+  G.mancheIndex++;
+
+  $('res-ico').textContent=won?'🎉':reason==='timeout'?'⏰':'😅';
+  $('res-title').textContent=won?'Trouvé !':reason==='timeout'?'Temps écoulé !':'Raté !';
+  $('res-sub').textContent=won&&!G.indUsed?'+10 pts — Parfait !':won?'+5 pts — Trouvé avec indice':'0 pt — Bonne chance au suivant !';
+
+  var ranked=G.teams.map(function(t,i){return {name:t.name,color:t.color,i:i,s:G.scores[i]||0};}).sort(function(a,b){return b.s-a.s;});
+  $('res-rank').innerHTML=ranked.map(function(t,pos){
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;'+(pos<ranked.length-1?'border-bottom:1px solid var(--bord)':'')+'">'
+      +'<div style="font-size:16px;min-width:24px">'+(pos===0?'🥇':pos===1?'🥈':'🥉')+'</div>'
+      +'<div style="flex:1;font-size:14px;color:'+COLORS[t.i]+'">'+t.name+'</div>'
+      +'<div style="font-size:15px;font-weight:700">'+t.s+' pts</div></div>';
+  }).join('');
+
+  var over=G.mancheIndex>=G.players.length;
+  $('res-next').textContent=over?'🏆 Classement final':'Au suivant !';
+  $('res-next').onclick=over?showFinal:nextRound;
+  goScreen('s-res');
+}
+
+function nextRound(){G.curPlayerByTeam[G.curTeamIndex].idx++;G.curTeamIndex=(G.curTeamIndex+1)%G.teams.length;goPrep();}
+
+function showFinal(){
+  var now=new Date();
+  G.history.push({date:now.toLocaleDateString('fr-FR')+' à '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),difficulty:G.difficulty,rounds:G.mancheIndex,teams:G.teams.map(function(t,i){return {name:t.name,score:G.scores[i]||0};}),roundHistory:G.currentRoundHistory.slice()});
+  G.stats.parties++;$('st-parties').textContent=G.stats.parties;saveData();
+
+  var ranked=G.teams.map(function(t,i){return {name:t.name,color:t.color,i:i,s:G.scores[i]||0};}).sort(function(a,b){return b.s-a.s;});
+  var topScore=ranked[0].s,isDep=ranked.filter(function(t){return t.s===topScore;}).length>1;
+  if(isDep){
+    var temps={};G.teams.forEach(function(_,i){temps[i]=0;});
+    G.currentRoundHistory.forEach(function(r){if(r.won){var ti=G.teams.findIndex(function(t){return t.name===r.team;});if(ti>=0)temps[ti]+=r.timeLeft;}});
+    ranked.sort(function(a,b){return a.s!==b.s?b.s-a.s:temps[b.i]-temps[a.i];});
+  }
+
+  var winner=ranked[0],wCol=COLORS[winner.i];
+  $('res-ico').textContent=isDep?'⚡':'🏆';
+  $('res-title').textContent=isDep?'Égalité ! Départage…':'Partie terminée !';
+  $('res-sub').textContent=winner.name+(isDep?' gagne — plus rapide !':' remporte la partie !');
+
+  var rd=$('res-rank');rd.innerHTML='';
+  var wCard=document.createElement('div');
+  wCard.style.cssText='background:linear-gradient(135deg,'+wCol+'33,'+wCol+'11);border:2px solid '+wCol+';border-radius:var(--rad);padding:24px;text-align:center;margin-bottom:16px';
+  wCard.innerHTML='<div style="font-size:52px;margin-bottom:8px">🥇</div>'
+    +'<div style="font-size:22px;font-weight:800;color:'+wCol+';margin-bottom:6px">'+winner.name+'</div>'
+    +'<div style="font-size:36px;font-weight:900;margin-bottom:8px">'+winner.s+' pts</div>'
+    +'<div style="display:inline-flex;align-items:center;gap:6px;background:'+wCol+'22;border:1px solid '+wCol+'44;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;color:'+wCol+'">'+(isDep?'⚡ Vainqueur par le temps':'🏆 Vainqueur')+'</div>';
+  rd.appendChild(wCard);
+  ranked.slice(1).forEach(function(t,pos){
+    var col=COLORS[t.i],medals=['🥈','🥉','4️⃣','5️⃣'];
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surf);border-radius:var(--rads);border:1.5px solid var(--bord);margin-bottom:8px';
+    row.innerHTML='<div style="font-size:22px;min-width:28px">'+(medals[pos]||'—')+'</div>'
+      +'<div style="flex:1;font-size:15px;font-weight:700;color:'+col+'">'+t.name+'</div>'
+      +'<div style="font-size:18px;font-weight:800">'+t.s+' pts</div>';
+    rd.appendChild(row);
+  });
+  $('res-next').textContent='🎮 Rejouer';$('res-next').onclick=rejouer;
+  playFanfare();goScreen('s-res');
+}
+
+function renderHistory(){
+  var list=$('hist-list'),empty=$('hist-empty');
+  $('hist-sub').textContent=G.history.length+' partie'+(G.history.length>1?'s':'');
+  if(!G.history.length){empty.style.display='block';list.innerHTML='';return;}
+  empty.style.display='none';list.innerHTML='';
+  G.history.slice().reverse().forEach(function(h){
+    var winner=h.teams.reduce(function(a,b){return a.score>=b.score?a:b;});
+    var card=document.createElement('div');
+    card.style.cssText='background:var(--card);border-radius:var(--rad);border:1.5px solid var(--bord);padding:14px 16px';
+    card.innerHTML='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">'
+      +'<div><div style="font-size:15px;font-weight:700">'+h.date+'</div>'
+      +'<div style="font-size:12px;color:var(--mut)">'+(DLABELS[h.difficulty]||h.difficulty)+' · '+h.rounds+' manche(s)</div></div>'
+      +'<div style="text-align:right"><div style="font-size:11px;color:var(--mut)">Vainqueur</div>'
+      +'<div style="font-size:14px;font-weight:700;color:var(--acc)">'+winner.name+'</div></div></div>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
+      +h.teams.map(function(t,ti){
+        return '<div style="background:'+COLORS[ti]+'22;border:1px solid '+COLORS[ti]+'44;border-radius:10px;padding:4px 10px;font-size:12px">'
+          +'<span style="color:'+COLORS[ti]+';font-weight:600">'+t.name+'</span> '+t.score+' pts'+(t===winner?' 🏆':'')+'</div>';
+      }).join('')+'</div>';
+    list.appendChild(card);
+  });
+}
+
+loadData();
+$('st-sits').textContent=SITUATIONS.length;
+</script>
+</body>
+</html>
